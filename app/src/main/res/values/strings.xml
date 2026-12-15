@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">AutoDroid</string>
+    <string name="service_desc">Lets AutoDroid record your taps, swipes and typing, and replay them as automation scripts. It only acts on scripts you create and run.</string>
+</resources>

@@ -1,0 +1,3 @@
+<resources>
+    <style name="Theme.AutoDroid" parent="android:Theme.Material.Light.NoActionBar" />
+</resources>
