@@ -33,15 +33,50 @@ jobs:
       - name: Verify Android SDK
         run: |
           echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           which sdkmanager
           sdkmanager --list_installed
 
+      - name: Detect Android Project Directory
+        shell: bash
+        run: |
+          echo "Searching for Android project..."
+
+          find . -maxdepth 5 -name settings.gradle.kts \
+            -not -path '*/.gradle/*' -print
+
+          PROJECT_DIR=""
+
+          while IFS= read -r settings_file; do
+            CANDIDATE="${settings_file%/settings.gradle.kts}"
+
+            if [ -f "$CANDIDATE/app/build.gradle.kts" ] && \
+               [ -f "$CANDIDATE/app/src/main/AndroidManifest.xml" ]; then
+              PROJECT_DIR="$CANDIDATE"
+              break
+            fi
+          done < <(find . -maxdepth 5 -name settings.gradle.kts \
+            -not -path '*/.gradle/*' -print | sort)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "::error::Android project not found."
+            echo "Repository file structure:"
+            find . -maxdepth 5 -type f | sort | head -300
+            exit 1
+          fi
+
+          PROJECT_DIR="${PROJECT_DIR#./}"
+
+          echo "Detected project: $PROJECT_DIR"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
       - name: Setup Gradle 8.7
         run: |
-          curl -fL https://services.gradle.org/distributions/gradle-8.7-bin.zip \
+          curl -fL \
+            https://services.gradle.org/distributions/gradle-8.7-bin.zip \
             -o "$RUNNER_TEMP/gradle.zip"
+
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
+
           echo "$RUNNER_TEMP/gradle-8.7/bin" >> "$GITHUB_PATH"
 
       - name: Cache Gradle
@@ -50,19 +85,24 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('AutoDroid/**/*.gradle.kts') }}
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts') }}
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      - name: Check Project Structure
+      - name: Verify Project Files
         run: |
-          test -f AutoDroid/settings.gradle.kts
-          test -f AutoDroid/app/build.gradle.kts
-          test -f AutoDroid/app/src/main/AndroidManifest.xml
+          echo "Project directory: $PROJECT_DIR"
+
+          ls -la "$PROJECT_DIR"
+          ls -la "$PROJECT_DIR/app"
+
+          test -f "$PROJECT_DIR/settings.gradle.kts"
+          test -f "$PROJECT_DIR/app/build.gradle.kts"
+          test -f "$PROJECT_DIR/app/src/main/AndroidManifest.xml"
 
       - name: Build Debug APK
         run: |
-          gradle -p AutoDroid assembleDebug \
+          gradle -p "$PROJECT_DIR" assembleDebug \
             --stacktrace \
             --no-daemon
 
@@ -70,6 +110,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: AutoDroid-Debug-APK
-          path: AutoDroid/app/build/outputs/apk/debug/*.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
