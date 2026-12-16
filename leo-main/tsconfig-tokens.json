@@ -1,0 +1,8 @@
+{
+  "include": ["tokens/**/*"],
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "types": ["node"]
+  }
+}

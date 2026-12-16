@@ -1,0 +1,360 @@
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#000000" />
+  <meta
+    name="description"
+    content="Web site created using HTML & Web Components" />
+  <link href="./css/variables.css" rel="stylesheet" />
+  <title>Web Components</title>
+  <style>
+    body {
+      background: var(--leo-color-page-background);
+      color: var(--leo-color-text-primary);
+    }
+
+    .component-container {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .blur {
+      filter: blur(1px);
+    }
+
+    .navigation-container {
+      border-radius: var(--leo-radius-m);
+      background: var(--leo-color-container-background);
+      box-shadow:
+        0px 1px 4px 0px rgba(0, 0, 0, 0.07),
+        0px 1px 0px 0px rgba(0, 0, 0, 0.04);
+      width: 300px;
+      height: 100%;
+    }
+
+    .navigation-theme-switcher {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--leo-spacing-m);
+    }
+
+    .navigation-theme-switcher span {
+      padding-left: var(--leo-spacing-m);
+      color: var(--leo-color-text-secondary);
+      font: var(--leo-font-components-navbutton);
+    }
+
+    .navigation-action-items {
+      padding-top: var(--leo-spacing-m);
+    }
+
+    .segmented-control-full {
+      --leo-segmented-control-width: 100%;
+    }
+  </style>
+</head>
+
+<body>
+  <noscript>You need to enable JavaScript to run this app.</noscript>
+  <script type="module">
+    import './leo/button.js'
+    import './leo/link.js'
+    import './leo/collapse.js'
+    import './leo/checkbox.js'
+    import './leo/toggle.js'
+    import './leo/progressRing.js'
+    import './leo/progressBar.js'
+    import './leo/alert.js'
+    import { showAlert } from './leo/alertCenter.js'
+    import './leo/icon.js'
+    import './leo/radioButton.js'
+    import './leo/dialog.js'
+    import './shared/dialogHelpers.js'
+    import './leo/dropdown.js'
+    import './leo/input.js'
+    import './leo/tabs.js'
+    import './leo/tabItem.js'
+    import './leo/tooltip.js'
+    import './leo/segmentedControl.js'
+    import './leo/segmentedControlItem.js'
+    import './leo/navigation.js'
+    import './leo/navigationHeader.js'
+    import './leo/navigationMenu.js'
+    import './leo/navigationItem.js'
+    import './leo/navigationActions.js'
+    import './leo/hr.js'
+
+    const countries = {
+      'NZ': 'New Zealand',
+      'AU': 'Australia',
+      'UK': 'United Kingdom',
+      'CA': 'Canada'
+    }
+
+    let count = 10
+    const clickable = document.getElementById('clickable')
+    const linkButton = document.querySelector('#link-button')
+    const ring = document.querySelector('leo-progressring')
+    const bar = document.querySelector('leo-progressbar')
+    const toggle = document.querySelector('leo-toggle')
+    const toggleButton = document.querySelector('#toggle-button')
+    const collapse = document.querySelector('leo-collapse')
+    const dialogButton = document.querySelector('#dialog-button')
+    const dialog = document.querySelector('leo-dialog')
+    const radios = document.querySelectorAll('leo-radiobutton[name=options]')
+    const dropdown = document.querySelector('leo-dropdown')
+    const dropdownSelected = document.querySelector('leo-dropdown [slot="value"]')
+    const input = document.querySelector('leo-input')
+    const segmentedControlExample = document.querySelector('#example-segmented-control');
+    const segmentedControlToggle = segmentedControlExample.querySelector('leo-toggle');
+    const segmentedControl = segmentedControlExample.querySelector('leo-segmentedcontrol');
+
+    for (const navItem of document.querySelectorAll('leo-navigationitem')) {
+      navItem.addEventListener('click', e => {
+        const href = navItem.getAttribute('href')
+        if (!href) return
+        window.location = new URL(href, window.location)
+      })
+    }
+
+    function updateSelectedOption(e) {
+      for (const radio of radios)
+        radio.currentValue = e.value
+      dropdown.value = e.value
+      dropdownSelected.innerText = countries[e.value]
+    }
+    dropdown.addEventListener('change', updateSelectedOption)
+    for (const radio of radios)
+      radio.addEventListener('change', updateSelectedOption)
+
+    clickable.addEventListener('click', () => {
+      count += 10
+      if (count > 100) count = 0
+
+      const progress = count / 100
+      clickable.innerText = `Progress: ${progress}`
+      ring.progress = progress
+      bar.progress = progress
+
+      showAlert({
+        content: `progress is ${progress}`,
+        canDismiss: true,
+        actions: [{
+          text: 'dismiss',
+          action: a => a.dismiss()
+        }]
+      })
+    })
+
+    let isToggled = false
+    const toggled = () => {
+      isToggled = !isToggled
+
+      toggle.checked = isToggled
+      collapse.isOpen = isToggled
+      toggleButton.textContent = `Open: ${isToggled}`
+      input.value = toggleButton.textContent
+    }
+
+    toggle.addEventListener('change', toggled)
+    toggleButton.addEventListener('click', toggled)
+    collapse.addEventListener('toggle', toggled)
+    input.addEventListener('input', e => {
+      toggleButton.textContent = e.value
+    })
+
+    segmentedControlToggle.addEventListener('change', () => {
+      segmentedControl.classList.toggle('segmented-control-full')
+    })
+
+    dialogButton.addEventListener('click', () => {
+      dialog.isOpen = true
+      dialogButton.isDisabled = true
+    })
+    dialog.addEventListener('close', () => dialogButton.isDisabled = false)
+
+    linkButton.addEventListener('click', () => {
+      dialog.isOpen = true
+      linkButton.isDisabled = true
+    })
+    dialog.addEventListener('close', () => linkButton.isDisabled = false)
+
+    const searchInput = document.querySelector('leo-input:has(#searchPicker)')
+    const searchDropdown = document.querySelector('#searchPicker')
+    searchDropdown.addEventListener('change', e => {
+      const valueIcon = searchDropdown.querySelector('[slot=value] leo-icon')
+      const icon = searchDropdown.querySelector(`leo-option[value=${e.value}] leo-icon`)
+
+      valueIcon.name = icon.name
+    })
+
+    segmentedControl.addEventListener('change', (e) => {
+      document.querySelector('leo-alert').mode = e.value;
+    })
+  </script>
+  <div class="component-container">
+    <leo-alertcenter></leo-alertcenter>
+    <leo-button id="clickable">Click Me</leo-button>
+    <leo-button href="https://brave.com">External link</leo-button>
+    <leo-link href="https://brave.com">External link</leo-link>
+    <leo-link id="link-button">Link Button</leo-link>
+    <leo-checkbox>Checkable!</leo-checkbox>
+    <leo-collapse title="Handy dandy title">
+      Some content which is hidden by default
+    </leo-collapse>
+    <leo-toggle>Togglable!</leo-toggle>
+    <leo-tooltip text="toggles the collapse & stuff" mode="hero">
+      <leo-button kind="outline" id="toggle-button"></leo-button>
+    </leo-tooltip>
+    <leo-input value="Leo Button" required showErrors>
+      What does the button say?
+    </leo-input>
+    <leo-progressring progress="0.25"></leo-progressring>
+    <leo-progressbar progress="0.25"></leo-progressbar>
+    <div>
+      <leo-radiobutton name="options" value="NZ"></leo-radiobutton>
+      <leo-radiobutton name="options" value="AU"></leo-radiobutton>
+      <leo-radiobutton name="options" value="UK"></leo-radiobutton>
+      <leo-radiobutton name="options" value="CA"></leo-radiobutton>
+    </div>
+    <leo-alert mode="full">
+      <span slot="title">Hello World</span>
+      <div>This is the content</div>
+      <div slot="actions">
+        <leo-button>Do the thing</leo-button>
+        <leo-button kind="tertiary">Cancel</leo-button>
+      </div>
+    </leo-alert>
+    <leo-button id="dialog-button">Show Dialog</leo-button>
+    <leo-dropdown placeholder="Select an option..." value="NZ">
+      <leo-icon slot="left-icon" name="flag"></leo-icon>
+      <leo-title>countries</leo-title>
+      <leo-option value="NZ">New Zealand</leo-option>
+      <leo-option value="AU">Australia</leo-option>
+      <leo-option value="AR">Argentina</leo-option>
+      <leo-option value="UK">
+        <div class="blur">United Kingdom</div>(blurred on purpose)
+      </leo-option>
+      <leo-option value="CA">Canada</leo-option>
+    </leo-dropdown>
+    <leo-input>
+      <div slot="left-icon">
+        <leo-dropdown id="searchPicker" positionstrategy="fixed">
+          <div slot="value">
+            <leo-icon></leo-icon>
+          </div>
+          <leo-option value="Brave">
+            <leo-icon name="brave-icon-release-color"></leo-icon>
+          </leo-option>
+          <leo-option value="Google">
+            <leo-icon name="google-color"></leo-icon>
+          </leo-option>
+          <leo-option value="Bing">
+            <leo-icon name="bing-color"></leo-icon>
+          </leo-option>
+        </leo-dropdown>
+      </div>
+    </leo-input>
+    <leo-dialog showclose>
+      <span slot="title">This is the title</span>
+      <span slot="subtitle">This is the subtitle</span>
+      <div>
+        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Ipsum pharetra
+        est et viverra massa enim aliquam. Volutpat tristique id mi blandit
+        interdum elit quam commodo vel. Ac laoreet magna ac sed diam volutpat.
+        Sit mauris, orci diam in habitasse nec dolor odio pharetra.
+
+        <div class="alert-container">
+          <Alert>
+            <div>This is an info box</div>
+          </Alert>
+        </div>
+      </div>
+      <div slot="actions">
+        <leo-button kind="outline">Secondary</leo-button>
+        <leo-button kind="filled">Primary</leo-button>
+      </div>
+    </leo-dialog>
+    <leo-tabs value="tab-2">
+      <leo-tabitem value="tab-1">Tab 1</leo-tabitem>
+      <leo-tabitem value="tab-2">Tab 2</leo-tabitem>
+      <leo-tabitem value="tab-3">Tab 3</leo-tabitem>
+    </leo-tabs>
+    <div id="example-segmented-control">
+      <leo-toggle>Toggle segmented control and tabs from automatic to parent's width</leo-toggle>
+      <leo-segmentedcontrol value="full">
+        <leo-segmentedcontrolitem value="full">
+          Full
+          <leo-icon slot="icon-after" name="fullscreen-on"></leo-icon>
+        </leo-segmentedcontrolitem>
+        <leo-segmentedcontrolitem value="simple">
+          Simple
+          <leo-icon slot="icon-after" name="fullscreen-off"></leo-icon>
+        </leo-segmentedcontrolitem>
+      </leo-segmentedcontrol>
+    </div>
+
+    <div class="navigation-container">
+      <leo-navigation>
+        <leo-navigationheader slot="header">
+          <leo-icon slot="logo" name="social-brave-release-favicon-fullheight-color"></leo-icon>
+          <h1 style="font: var(--leo-font-heading-h4); color: var(--leo-color-text-primary);">Brave Accounts</h1>
+        </leo-navigationheader>
+
+        <leo-navigationmenu>
+          <leo-navigationitem icon="browser-home" href="#home">Home</leo-navigationitem>
+
+          <leo-navigationitem icon="discover" href="#explore">Explore</leo-navigationitem>
+
+          <leo-navigationitem icon="discover" href="#settings">
+            Settings
+
+            <leo-navigationmenu slot="subnav">
+              <leo-navigationitem icon="globe" href="#settings-languages">Languages</leo-navigationitem>
+
+              <leo-navigationitem icon="lock" href="#settings-security">
+                Security
+
+                <leo-navigationmenu slot="subnav">
+                  <leo-navigationitem icon="user-accounts"
+                    href="#settings-security-account">Account</leo-navigationitem>
+
+                  <leo-navigationitem icon="browser-extensions"
+                    href="#settings-security-tokens">Tokens</leo-navigationitem>
+                </leo-navigationmenu>
+              </leo-navigationitem>
+            </leo-navigationmenu>
+          </leo-navigationitem>
+        </leo-navigationmenu>
+
+        <leo-navigationactions slot="actions">
+          <div class="navigation-theme-switcher">
+            <span>Theme</span>
+            <leo-segmentedcontrol size="tiny" value="light">
+              <leo-segmentedcontrolitem value="light">
+                <leo-icon name="theme-light"></leo-icon>
+              </leo-segmentedcontrolitem>
+              <leo-segmentedcontrolitem value="dark">
+                <leo-icon name="theme-dark"></leo-icon>
+              </leo-segmentedcontrolitem>
+              <leo-segmentedcontrolitem value="system">
+                <leo-icon name="theme-system"></leo-icon>
+              </leo-segmentedcontrolitem>
+            </leo-segmentedcontrol>
+          </div>
+          <leo-hr></leo-hr>
+          <div class="navigation-action-items">
+            <leo-navigationitem outsideList="true" icon="help-outline">Help</leo-navigationitem>
+            <leo-navigationitem outsideList="true" icon="outside">Log out</leo-navigationitem>
+          </div>
+        </leo-navigationactions>
+      </leo-navigation>
+    </div>
+  </div>
+</body>
+
+</html>

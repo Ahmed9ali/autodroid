@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -152,20 +153,25 @@ fun MainTabs(tab: Int, onTab: (Int) -> Unit, onOpen: (String) -> Unit, onRecord:
         containerColor = Pal.Navy,
         bottomBar = {
             NavigationBar(containerColor = Pal.Bar) {
-                listOf("⌂" to "Home", "☰" to "Macros", "❏" to "Templates", "⚙" to "Settings")
-                    .forEachIndexed { i, (icon, label) ->
-                        NavigationBarItem(
-                            selected = tab == i, onClick = { onTab(i) },
-                            icon = { Text(icon, fontSize = 20.sp) }, label = { Text(label) }
-                        )
-                    }
+                listOf(
+                    R.drawable.ic_home to "Home",
+                    R.drawable.ic_macros to "Macros",
+                    R.drawable.ic_templates to "Templates",
+                    R.drawable.ic_settings to "Settings"
+                ).forEachIndexed { i, (icon, label) ->
+                    NavigationBarItem(
+                        selected = tab == i, onClick = { onTab(i) },
+                        icon = { Icon(painterResource(icon), contentDescription = label, modifier = Modifier.size(24.dp)) },
+                        label = { Text(label) }
+                    )
+                }
             }
         },
         floatingActionButton = {
             if (tab == 1) FloatingActionButton(
                 onClick = { onOpen(newMacro(ctx).id) },
                 containerColor = Color.White, contentColor = Pal.Navy
-            ) { Text("+", fontSize = 28.sp) }
+            ) { Icon(painterResource(R.drawable.ic_add), contentDescription = "Add macro") }
         }
     ) { pad ->
         Box(Modifier.padding(pad)) {
@@ -212,14 +218,33 @@ fun Header(
 }
 
 @Composable
-fun Tile(label: String, icon: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+fun HomeQuickCard(
+    label: String,
+    subtitle: String,
+    icon: Int,
+    color: Color,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
     Card(
-        onClick = onClick, modifier = modifier.height(104.dp),
-        colors = CardDefaults.cardColors(containerColor = color)
+        onClick = onClick, modifier = modifier.height(96.dp),
+        colors = CardDefaults.cardColors(containerColor = Pal.Panel)
     ) {
-        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(icon, fontSize = 26.sp)
-            Text(label, fontWeight = FontWeight.Medium)
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                Modifier.size(44.dp).clip(CircleShape).background(color),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(painterResource(icon), contentDescription = null, tint = Color.White, modifier = Modifier.size(24.dp))
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(label, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(subtitle, fontSize = 11.sp, color = Pal.Sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -260,11 +285,15 @@ fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? 
         Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Pal.Sub)
         Spacer(Modifier.weight(1f))
         if (action != null && onAction != null) {
-            Text(action, fontSize = 13.sp, color = Color(0xFF4C9AFF), modifier = Modifier.clickable(onClick = onAction))
+            Row(Modifier.clickable(onClick = onAction), verticalAlignment = Alignment.CenterVertically) {
+                Text(action, fontSize = 13.sp, color = Color(0xFF4C9AFF))
+                Icon(painterResource(R.drawable.ic_arrow_right), null, tint = Color(0xFF4C9AFF), modifier = Modifier.size(16.dp))
+            }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: () -> Unit, onGoTemplates: () -> Unit) {
     val ctx = LocalContext.current
@@ -283,17 +312,36 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
     fun openA11y() = ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier.fillMaxWidth().background(Pal.Bar).padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("AUTODROID", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.weight(1f))
-            Box(
-                Modifier.clip(RoundedCornerShape(50)).background(if (on) Pal.Ok else Color(0xFF555B66))
-                    .clickable { openA11y() }.padding(horizontal = 12.dp, vertical = 6.dp)
-            ) { Text(if (on) "● Enabled" else "● Disabled", fontSize = 13.sp) }
-        }
+        TopAppBar(
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Pal.Bar, titleContentColor = Color.White),
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(Pal.Act),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(painterResource(R.drawable.ic_macro), null, tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text("AUTODROID", fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text("Automation studio", fontSize = 11.sp, color = Pal.Sub)
+                    }
+                }
+            },
+            actions = {
+                Row(
+                    Modifier.clip(RoundedCornerShape(50)).background(if (on) Pal.Ok else Color(0xFF555B66))
+                        .clickable { openA11y() }.padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(painterResource(R.drawable.ic_power), null, tint = Color.White, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (on) "Enabled" else "Disabled", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                }
+                Spacer(Modifier.width(10.dp))
+            }
+        )
         Column(
             Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -303,26 +351,38 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                     onClick = { openA11y() }, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Pal.Trig)
                 ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("⏻  AutoDroid is currently disabled", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                        Text("Tap to turn on the accessibility service so macros can tap, swipe, type and record.", fontSize = 13.sp)
+                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_accessibility), null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("AutoDroid is currently disabled", fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            Text("Tap to turn on the accessibility service so macros can tap, swipe, type and record.", fontSize = 13.sp)
+                        }
                     }
                 }
             }
 
             SectionTitle("Quick actions")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile("Add Macro", "+", Color(0xFF2B63A8), Modifier.weight(1f)) { onOpen(newMacro(ctx).id) }
-                Tile("Record", "●", Color(0xFFC0502B), Modifier.weight(1f)) {
+                HomeQuickCard("Add Macro", "Create from scratch", R.drawable.ic_add, Color(0xFF2B63A8), Modifier.weight(1f)) {
+                    onOpen(newMacro(ctx).id)
+                }
+                HomeQuickCard("Record Macro", "Capture screen + touches", R.drawable.ic_record, Color(0xFFC0502B), Modifier.weight(1f)) {
                     val m = newMacro(ctx)
                     onRecord(m.id)
                 }
-                Tile("Templates", "❏", Color(0xFF1F8A70), Modifier.weight(1f)) { onGoTemplates() }
-                Tile("Macros", "☰", Color(0xFF6A4FB3), Modifier.weight(1f)) { onGoMacros() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HomeActionChip("Import", "⇩", Modifier.weight(1f)) { importFromClipboard(ctx) }
-                HomeActionChip("Export all", "⇧", Modifier.weight(1f)) { exportAll(ctx) }
+                HomeQuickCard("Templates", "Ready-made automations", R.drawable.ic_templates, Color(0xFF1F8A70), Modifier.weight(1f)) {
+                    onGoTemplates()
+                }
+                HomeQuickCard("My Macros", "Edit and manage", R.drawable.ic_macros, Color(0xFF6A4FB3), Modifier.weight(1f)) {
+                    onGoMacros()
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HomeActionChip("Import", R.drawable.ic_import, Modifier.weight(1f)) { importFromClipboard(ctx) }
+                HomeActionChip("Export all", R.drawable.ic_export, Modifier.weight(1f)) { exportAll(ctx) }
             }
 
             SectionTitle("Status")
@@ -335,13 +395,16 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     StatusStat(
-                        if (on) "●" else "○", if (on) "Service on" else "Service off",
+                        R.drawable.ic_accessibility, if (on) "Service on" else "Service off",
                         if (on) Pal.Ok else Pal.Trig, Modifier.weight(1f)
                     )
-                    StatusStat("☰", "$enabledCount/${macros.size} on", Color(0xFF4C9AFF), Modifier.weight(1f))
                     StatusStat(
-                        if (battery.second) "⚡" else "▮",
-                        if (battery.first >= 0) "${battery.first}% battery" else "Battery —",
+                        R.drawable.ic_macros, "$enabledCount/${macros.size} on",
+                        Color(0xFF4C9AFF), Modifier.weight(1f)
+                    )
+                    StatusStat(
+                        R.drawable.ic_battery,
+                        if (battery.first >= 0) "${battery.first}%" + if (battery.second) " charging" else " battery" else "Battery —",
                         Pal.Amber, Modifier.weight(1f)
                     )
                 }
@@ -357,8 +420,12 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                 colors = CardDefaults.cardColors(containerColor = if (issues == null) Color(0xFF1D4A33) else Color(0xFF5A4A1F))
             ) {
                 Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (issues == null) "✓" else "!", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(10.dp))
+                    Icon(
+                        painterResource(if (issues == null) R.drawable.ic_health_ok else R.drawable.ic_health_warn),
+                        null, tint = if (issues == null) Color(0xFF7CE0A3) else Color(0xFFFFD166),
+                        modifier = Modifier.size(26.dp)
+                    )
+                    Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text("Health check", fontWeight = FontWeight.Medium, fontSize = 14.sp)
                         Text(
@@ -375,10 +442,14 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
             SectionTitle("Recent macros", "See all", onGoMacros)
             if (recent.isEmpty()) {
                 Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Pal.Panel)) {
-                    Text(
-                        "No macros yet. Create one with Add Macro or Record on the Home screen.",
-                        fontSize = 13.sp, color = Pal.Sub, modifier = Modifier.padding(14.dp)
-                    )
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(painterResource(R.drawable.ic_clock), null, tint = Pal.Sub, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "No macros yet. Create one with Add Macro or Record.",
+                            fontSize = 13.sp, color = Pal.Sub
+                        )
+                    }
                 }
             } else {
                 recent.forEach { m ->
@@ -393,14 +464,26 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                         ) {
                             Column(Modifier.weight(1f)) {
                                 Text(m.name, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(
-                                    "⏻ ${m.triggerSummary()}",
-                                    fontSize = 12.sp, color = Pal.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis
-                                )
+                                Spacer(Modifier.height(2.dp))
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(painterResource(R.drawable.ic_clock), null, tint = Pal.Sub, modifier = Modifier.size(13.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        m.triggerSummary(),
+                                        fontSize = 12.sp, color = Pal.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                             TextButton(onClick = {
                                 if (running) Runner.stop() else Runner.run(ctx, m)
-                            }) { Text(if (running) "■ Stop" else "▶ Run") }
+                            }) {
+                                Icon(
+                                    painterResource(if (running) R.drawable.ic_stop else R.drawable.ic_play),
+                                    null, modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(Modifier.width(5.dp))
+                                Text(if (running) "Stop" else "Run")
+                            }
                         }
                     }
                 }
@@ -413,10 +496,22 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                     onClick = onGoTemplates, modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1F8A70))
                 ) {
-                    Column(Modifier.padding(14.dp)) {
-                        Text(spotlight.name, fontWeight = FontWeight.Medium, fontSize = 16.sp)
-                        Text(spotlight.actionSummary(), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text("Tap to browse ${Templates.all.size} templates", fontSize = 12.sp, color = Color(0xFFD6F5EC), modifier = Modifier.padding(top = 6.dp))
+                    Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF176B57)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(painterResource(R.drawable.ic_templates), null, tint = Color.White, modifier = Modifier.size(22.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(spotlight.name, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                            Text(spotlight.actionSummary(), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                "Tap to browse ${Templates.all.size} templates",
+                                fontSize = 12.sp, color = Color(0xFFD6F5EC), modifier = Modifier.padding(top = 4.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -430,23 +525,23 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
 }
 
 @Composable
-fun HomeActionChip(label: String, icon: String, modifier: Modifier, onClick: () -> Unit) {
+fun HomeActionChip(label: String, icon: Int, modifier: Modifier, onClick: () -> Unit) {
     Row(
-        modifier.clip(RoundedCornerShape(10.dp)).background(Pal.Panel).clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+        modifier.height(44.dp).clip(RoundedCornerShape(10.dp)).background(Pal.Panel).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(icon, fontSize = 16.sp)
+        Icon(painterResource(icon), null, tint = Color(0xFF4C9AFF), modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
     }
 }
 
 @Composable
-fun StatusStat(icon: String, label: String, color: Color, modifier: Modifier) {
+fun StatusStat(icon: Int, label: String, color: Color, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(icon, fontSize = 20.sp, color = color)
-        Spacer(Modifier.height(2.dp))
+        Icon(painterResource(icon), null, tint = color, modifier = Modifier.size(24.dp))
+        Spacer(Modifier.height(4.dp))
         Text(label, fontSize = 12.sp, color = Pal.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

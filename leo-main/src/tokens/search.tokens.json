@@ -1,0 +1,152 @@
+{
+  "gradient": {
+    "gradient": {
+      "search navigation": {
+        "description": "",
+        "type": "custom-gradient",
+        "value": {
+          "gradientType": "linear",
+          "rotation": 307.16553222317134,
+          "stops": [
+            {
+              "position": 0,
+              "color": "#bf14a2ff"
+            },
+            {
+              "position": 1,
+              "color": "#f73a1cff"
+            }
+          ]
+        },
+        "extensions": {
+          "org.lukasoppermann.figmaDesignTokens": {
+            "styleId": "S:781894f67b20df2c3c98d10827a3935f7692d65c,",
+            "exportKey": "gradient"
+          }
+        }
+      },
+      "content fade": {
+        "light": {
+          "description": "",
+          "type": "custom-gradient",
+          "value": {
+            "gradientType": "linear",
+            "rotation": 180,
+            "stops": [
+              {
+                "position": 0.37,
+                "color": "#ffffff00"
+              },
+              {
+                "position": 0.92,
+                "color": "#ffffffff"
+              }
+            ]
+          },
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "styleId": "S:ee5146836f222f780f2cc332ed34c039a7717ac8,",
+              "exportKey": "gradient"
+            }
+          }
+        },
+        "dark": {
+          "description": "",
+          "type": "custom-gradient",
+          "value": {
+            "gradientType": "linear",
+            "rotation": 180,
+            "stops": [
+              {
+                "position": 0.37,
+                "color": "#17191e00"
+              },
+              {
+                "position": 0.92,
+                "color": "#17191eff"
+              }
+            ]
+          },
+          "extensions": {
+            "org.lukasoppermann.figmaDesignTokens": {
+              "styleId": "S:fc538e98e048d1121a29b6551959f0ab826685ed,",
+              "exportKey": "gradient"
+            }
+          }
+        }
+      }
+    }
+  },
+  "font": {
+    "search snippet title": {
+      "type": "custom-fontStyle",
+      "value": {
+        "fontSize": 18,
+        "textDecoration": "none",
+        "fontFamily": "Inter Variable",
+        "fontWeight": 500,
+        "fontStyle": "normal",
+        "fontStretch": "normal",
+        "letterSpacing": 0,
+        "lineHeight": 26,
+        "paragraphIndent": 0,
+        "paragraphSpacing": 0,
+        "textCase": "none"
+      },
+      "extensions": {
+        "org.lukasoppermann.figmaDesignTokens": {
+          "styleId": "S:5f20952ebcfd5a69e170ca0a0067065f9eb88b1a,",
+          "exportKey": "font"
+        }
+      }
+    }
+  },
+  "typography": {
+    "search snippet title": {
+      "fontSize": {
+        "type": "dimension",
+        "value": 18
+      },
+      "textDecoration": {
+        "type": "string",
+        "value": "none"
+      },
+      "fontFamily": {
+        "type": "string",
+        "value": "Inter Variable"
+      },
+      "fontWeight": {
+        "type": "number",
+        "value": 500
+      },
+      "fontStyle": {
+        "type": "string",
+        "value": "normal"
+      },
+      "fontStretch": {
+        "type": "string",
+        "value": "normal"
+      },
+      "letterSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "lineHeight": {
+        "type": "dimension",
+        "value": 26
+      },
+      "paragraphIndent": {
+        "type": "dimension",
+        "value": 0
+      },
+      "paragraphSpacing": {
+        "type": "dimension",
+        "value": 0
+      },
+      "textCase": {
+        "type": "string",
+        "value": "none"
+      }
+    }
+  }
+}

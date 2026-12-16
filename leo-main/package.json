@@ -1,0 +1,146 @@
+{
+  "name": "@brave/nala",
+  "version": "7.0.0",
+  "description": "Base repo to transform json design tokens from the figma design token plugin via amazon style directory.",
+  "type": "module",
+  "typesVersions": {
+    "*": {
+      "svelte/components/*.svelte": [
+        "svelte/components/*.svelte.d.ts"
+      ]
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/brave/leo.git"
+  },
+  "files": [
+    "shared",
+    "react",
+    "web-components",
+    "tokens",
+    "types",
+    "!types/**/*.stories.*",
+    "icons",
+    "icons-skia",
+    "icons-sf",
+    "src/scripts/audit-tokens.js",
+    "src/scripts/common.js",
+    "README.md",
+    "LICENSE.md",
+    "CHANGELOG.md",
+    "AGENTS.md",
+    "/svelte/*.js",
+    "/svelte/*.d.ts",
+    "svelte/components",
+    "svelte/svelteDirectives",
+    "svelte/types",
+    "!svelte/**/*.stories.*"
+  ],
+  "devDependencies": {
+    "@babel/core": "7.29.7",
+    "@ctrl/tinycolor": "3.6.1",
+    "@floating-ui/dom": "1.8.0",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource/poppins": "5.3.0",
+    "@material/material-color-utilities": "0.3.0",
+    "@rollup/plugin-node-resolve": "15.3.1",
+    "@rollup/plugin-typescript": "11.1.6",
+    "@storybook/addon-actions": "8.6.18",
+    "@storybook/addon-essentials": "8.6.14",
+    "@storybook/addon-interactions": "8.6.14",
+    "@storybook/addon-links": "8.6.18",
+    "@storybook/addon-storysource": "8.6.14",
+    "@storybook/addon-svelte-csf": "5.1.5",
+    "@storybook/addon-themes": "8.6.18",
+    "@storybook/svelte": "8.6.18",
+    "@storybook/svelte-vite": "8.6.18",
+    "@storybook/test": "8.6.15",
+    "@sveltejs/package": "2.5.8",
+    "@sveltejs/vite-plugin-svelte": "5.1.1",
+    "@tsconfig/svelte": "5.0.8",
+    "@types/jest": "29.5.14",
+    "@types/jsdom": "28.0.3",
+    "@types/node": "25.9.8",
+    "@types/react": "18.3.31",
+    "css-tree": "2.3.1",
+    "figma-api-exporter": "github:brave/figma-api-exporter#141c3eab4643ba9cdcbb23867785aa7df9347eec",
+    "jest": "30.5.2",
+    "jsdom": "28.1.0",
+    "lodash": "4.18.1",
+    "paper": "0.12.18",
+    "postcss": "8.5.28",
+    "postcss-js": "4.1.0",
+    "postcss-sort-media-queries": "4.4.1",
+    "prettier": "3.9.9",
+    "prettier-plugin-svelte": "3.5.2",
+    "rollup": "3.30.0",
+    "rollup-plugin-svelte": "7.2.3",
+    "sass": "1.105.1",
+    "storybook": "8.6.19",
+    "style-dictionary": "3.9.2",
+    "style-loader": "3.3.4",
+    "svelte": "5.57.1",
+    "svelte-check": "4.7.6",
+    "svelte-loader": "3.2.4",
+    "svelte-preprocess": "6.0.5",
+    "svelte2tsx": "0.7.61",
+    "svg2vectordrawable": "2.9.1",
+    "svgo": "4.1.0",
+    "tailwindcss": "3.4.19",
+    "ts-jest": "29.4.14",
+    "tslib": "2.8.1",
+    "tsx": "4.23.15",
+    "undici": "7.30.1",
+    "vite": "6.4.5"
+  },
+  "peerDependencies": {
+    "@material/material-color-utilities": ">= 0.2.7",
+    "react": ">= 16.0.0",
+    "svelte": "^5.0.0",
+    "tailwindcss": "^3.4.19",
+    "typescript": ">= 4.7.0 < 7.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@material/material-color-utilities": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "svelte": {
+      "optional": true
+    },
+    "tailwindcss": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  },
+  "scripts": {
+    "format": "prettier ./ --write",
+    "format-diff": "prettier ./ --list-different",
+    "prepare": "pnpm run build",
+    "prepack": "pnpm run sf-icons",
+    "build": "pnpm run transform-tokens && pnpm run skiafy-icons && pnpm run android-icons && pnpm run package-svelte && rollup -c rollup.config.js",
+    "package-svelte": "svelte-package -i ./src -o ./svelte --tsconfig ./tsconfig-svelte-package.json && node ./src/scripts/gen-svelte-bindings.js",
+    "dev": "rollup -c rollup.config.js --watch",
+    "update-icons": "tsx ./src/scripts/update-icons.ts",
+    "skiafy-icons": "tsx ./src/scripts/gen-skia-icons.ts",
+    "android-icons": "tsx ./src/scripts/gen-android-icons.ts",
+    "sf-icons": "node ./src/scripts/gen-sf-icons.js",
+    "check": "svelte-check --compiler-warnings a11y-click-events-have-key-events:ignore,a11y-no-static-element-interactions:ignore && node ./src/scripts/audit-events.js",
+    "transform-tokens": "tsx ./src/tokens/transformTokens.ts && tsc -p ./tsconfig-tokens.json",
+    "test": "jest tests --coverage=false",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "audit_deps": "node scripts/audit_deps.js",
+    "changelog": "node ./src/scripts/gen-changelog.ts"
+  },
+  "bin": {
+    "leo-check": "./src/scripts/audit-tokens.js"
+  },
+  "license": "MIT",
+  "packageManager": "pnpm@11.27.0+sha512.ad12821463bb143295f1fa3ecde77a6b9b97a7990386da800ff57bffc3964dc64b7b1c7559d5dbe5c337aea659ed9c8937d4370bd198ca2009bc6fa0249808e7"
+}
