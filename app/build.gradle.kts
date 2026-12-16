@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "com.example.autodroid"
     compileSdk = 37
+    compileSdkMinor = 1
 
     defaultConfig {
         applicationId = "com.example.autodroid"
