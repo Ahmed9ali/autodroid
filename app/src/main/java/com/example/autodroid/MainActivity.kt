@@ -6,8 +6,10 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionManager
+import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -253,13 +255,40 @@ fun importFromClipboard(ctx: Context) {
 // ============================================================ HOME
 
 @Composable
+fun SectionTitle(title: String, action: String? = null, onAction: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Pal.Sub)
+        Spacer(Modifier.weight(1f))
+        if (action != null && onAction != null) {
+            Text(action, fontSize = 13.sp, color = Color(0xFF4C9AFF), modifier = Modifier.clickable(onClick = onAction))
+        }
+    }
+}
+
+@Composable
 fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: () -> Unit, onGoTemplates: () -> Unit) {
     val ctx = LocalContext.current
     val on = AutomationService.connected.value
+    val macros = Repo.macros
+    val enabledCount = macros.count { it.enabled }
+    val recent = macros.sortedByDescending { maxOf(it.lastRun, it.edited) }.take(4)
+    val battery = remember {
+        val i = ctx.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = i?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = i?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        val charging = i?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) == BatteryManager.BATTERY_STATUS_CHARGING
+        val pct = if (level >= 0 && scale > 0) level * 100 / scale else -1
+        pct to charging
+    }
     fun openA11y() = ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 
     Column(Modifier.fillMaxSize()) {
-        Header("AUTODROID") {
+        Row(
+            Modifier.fillMaxWidth().background(Pal.Bar).padding(start = 12.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("AUTODROID", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.weight(1f))
             Box(
                 Modifier.clip(RoundedCornerShape(50)).background(if (on) Pal.Ok else Color(0xFF555B66))
                     .clickable { openA11y() }.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -280,25 +309,145 @@ fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: ()
                     }
                 }
             }
+
+            SectionTitle("Quick actions")
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Tile("Add Macro", "+", Color(0xFF2B63A8), Modifier.weight(1f)) { onOpen(newMacro(ctx).id) }
-                Tile("Record Macro", "●", Color(0xFFC0502B), Modifier.weight(1f)) {
+                Tile("Record", "●", Color(0xFFC0502B), Modifier.weight(1f)) {
                     val m = newMacro(ctx)
                     onRecord(m.id)
                 }
                 Tile("Templates", "❏", Color(0xFF1F8A70), Modifier.weight(1f)) { onGoTemplates() }
+                Tile("Macros", "☰", Color(0xFF6A4FB3), Modifier.weight(1f)) { onGoMacros() }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Tile("My Macros", "☰", Color(0xFF6A4FB3), Modifier.weight(1f)) { onGoMacros() }
-                Tile("Import", "⇩", Color(0xFFD9822B), Modifier.weight(1f)) { importFromClipboard(ctx) }
-                Tile("Export all", "⇧", Color(0xFF2E7D6B), Modifier.weight(1f)) { exportAll(ctx) }
+                HomeActionChip("Import", "⇩", Modifier.weight(1f)) { importFromClipboard(ctx) }
+                HomeActionChip("Export all", "⇧", Modifier.weight(1f)) { exportAll(ctx) }
             }
+
+            SectionTitle("Status")
+            Card(
+                onClick = { if (!on) openA11y() }, modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Pal.Panel)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    StatusStat(
+                        if (on) "●" else "○", if (on) "Service on" else "Service off",
+                        if (on) Pal.Ok else Pal.Trig, Modifier.weight(1f)
+                    )
+                    StatusStat("☰", "$enabledCount/${macros.size} on", Color(0xFF4C9AFF), Modifier.weight(1f))
+                    StatusStat(
+                        if (battery.second) "⚡" else "▮",
+                        if (battery.first >= 0) "${battery.first}% battery" else "Battery —",
+                        Pal.Amber, Modifier.weight(1f)
+                    )
+                }
+            }
+
+            val issues = when {
+                !on -> "Accessibility service is disabled – macros cannot run."
+                macros.isEmpty() -> "No macros yet – tap Add Macro or Record to get started."
+                else -> null
+            }
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = if (issues == null) Color(0xFF1D4A33) else Color(0xFF5A4A1F))
+            ) {
+                Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(if (issues == null) "✓" else "!", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("Health check", fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                        Text(
+                            issues ?: "Everything looks good",
+                            fontSize = 12.sp, color = Pal.Sub
+                        )
+                    }
+                    if (issues != null) TextButton(onClick = { if (!on) openA11y() else onGoMacros() }) {
+                        Text(if (!on) "Fix" else "View")
+                    }
+                }
+            }
+
+            SectionTitle("Recent macros", "See all", onGoMacros)
+            if (recent.isEmpty()) {
+                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Pal.Panel)) {
+                    Text(
+                        "No macros yet. Create one with Add Macro or Record on the Home screen.",
+                        fontSize = 13.sp, color = Pal.Sub, modifier = Modifier.padding(14.dp)
+                    )
+                }
+            } else {
+                recent.forEach { m ->
+                    val running = Runner.runningId == m.id
+                    Card(
+                        onClick = { onOpen(m.id) }, modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Pal.Panel)
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(m.name, fontWeight = FontWeight.Medium, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    "⏻ ${m.triggerSummary()}",
+                                    fontSize = 12.sp, color = Pal.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            TextButton(onClick = {
+                                if (running) Runner.stop() else Runner.run(ctx, m)
+                            }) { Text(if (running) "■ Stop" else "▶ Run") }
+                        }
+                    }
+                }
+            }
+
+            SectionTitle("New templates", "See all", onGoTemplates)
+            val spotlight = Templates.all.firstOrNull()
+            if (spotlight != null) {
+                Card(
+                    onClick = onGoTemplates, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFF1F8A70))
+                ) {
+                    Column(Modifier.padding(14.dp)) {
+                        Text(spotlight.name, fontWeight = FontWeight.Medium, fontSize = 16.sp)
+                        Text(spotlight.actionSummary(), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("Tap to browse ${Templates.all.size} templates", fontSize = 12.sp, color = Color(0xFFD6F5EC), modifier = Modifier.padding(top = 6.dp))
+                    }
+                }
+            }
+
             Text(
-                "Tip: Record Macro captures a screen video while logging your touches. " +
-                    "Each recorded action keeps a thumbnail from the video so you can see what it did.",
-                fontSize = 13.sp, color = Pal.Sub
+                "Tip: Use the power pill in the top bar to jump to accessibility settings and turn AutoDroid on or off.",
+                fontSize = 12.sp, color = Pal.Sub
             )
         }
+    }
+}
+
+@Composable
+fun HomeActionChip(label: String, icon: String, modifier: Modifier, onClick: () -> Unit) {
+    Row(
+        modifier.clip(RoundedCornerShape(10.dp)).background(Pal.Panel).clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(icon, fontSize = 16.sp)
+        Spacer(Modifier.width(8.dp))
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun StatusStat(icon: String, label: String, color: Color, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(icon, fontSize = 20.sp, color = color)
+        Spacer(Modifier.height(2.dp))
+        Text(label, fontSize = 12.sp, color = Pal.Sub, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
