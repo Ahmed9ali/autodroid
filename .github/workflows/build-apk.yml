@@ -1,10 +1,12 @@
 
-name: Build AutoDroid Debug APK
+name: Build AutoDroid APKs (Debug + Release)
 
 on:
   push:
     branches:
       - main
+    tags:
+      - 'v*'
   workflow_dispatch:
 
 permissions:
@@ -12,7 +14,7 @@ permissions:
 
 jobs:
   build:
-    name: Build Android APK
+    name: Build Android APKs
     runs-on: ubuntu-24.04
 
     steps:
@@ -28,7 +30,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-34 build-tools;34.0.0'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0'
 
       - name: Verify Android SDK
         run: |
@@ -69,15 +71,15 @@ jobs:
           echo "Detected project: $PROJECT_DIR"
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Setup Gradle 8.7
+      - name: Setup Gradle 9.8.0
         run: |
           curl -fL \
-            https://services.gradle.org/distributions/gradle-8.7-bin.zip \
+            https://services.gradle.org/distributions/gradle-9.8.0-bin.zip \
             -o "$RUNNER_TEMP/gradle.zip"
 
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
 
-          echo "$RUNNER_TEMP/gradle-8.7/bin" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/gradle-9.8.0/bin" >> "$GITHUB_PATH"
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -113,3 +115,79 @@ jobs:
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Build Release APK
+        run: |
+          gradle -p "$PROJECT_DIR" assembleRelease \
+            --stacktrace \
+            --no-daemon
+
+      - name: Sign Release APK
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          BUILD_TOOLS="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)"
+          RELEASE_DIR="$PROJECT_DIR/app/build/outputs/apk/release"
+
+          UNSIGNED="$(find "$RELEASE_DIR" -maxdepth 1 -name '*-release-unsigned.apk' | head -n 1)"
+          if [ -z "$UNSIGNED" ]; then
+            UNSIGNED="$(find "$RELEASE_DIR" -maxdepth 1 -name '*.apk' | head -n 1)"
+          fi
+
+          if [ -z "$UNSIGNED" ]; then
+            echo "::error::Release APK was not produced."
+            ls -la "$RELEASE_DIR" || true
+            exit 1
+          fi
+
+          KEYSTORE="$RUNNER_TEMP/release.keystore"
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "Using release keystore from repository secrets."
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE"
+            KS_PASS="${ANDROID_KEYSTORE_PASSWORD:-}"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS:-}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD:-}"
+          else
+            echo "::warning::Release signing secrets are not configured; generating a temporary CI keystore."
+            keytool -genkeypair -v \
+              -keystore "$KEYSTORE" \
+              -storepass android \
+              -alias autodroid \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=AutoDroid CI, OU=AutoDroid, O=AutoDroid, L=Unknown, S=Unknown, C=US"
+            KS_PASS="android"
+            KEY_ALIAS="autodroid"
+            KEY_PASS="android"
+          fi
+
+          ALIGNED="$RELEASE_DIR/AutoDroid-Release-aligned.apk"
+          SIGNED="$RELEASE_DIR/AutoDroid-Release.apk"
+
+          "$BUILD_TOOLS/zipalign" -f 4 "$UNSIGNED" "$ALIGNED"
+          "$BUILD_TOOLS/apksigner" sign \
+            --ks "$KEYSTORE" \
+            --ks-pass "pass:$KS_PASS" \
+            --ks-key-alias "$KEY_ALIAS" \
+            --key-pass "pass:$KEY_PASS" \
+            --out "$SIGNED" \
+            "$ALIGNED"
+
+          "$BUILD_TOOLS/apksigner" verify --verbose --print-certs "$SIGNED"
+
+      - name: Upload Release APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AutoDroid-Release-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/release/AutoDroid-Release.apk
+          if-no-files-found: error
+          retention-days: 30

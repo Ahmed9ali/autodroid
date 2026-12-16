@@ -1,0 +1,102 @@
+[
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_arrow_right.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_arrow_right.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_home.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_home.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_templates.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_templates.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_close.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_close.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_more_vertical.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_more_vertical.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_record.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_record.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_import.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_import.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_health_ok.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_health_ok.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_menu.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_menu.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_window_layout.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_window_layout.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_export.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_export.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_accessibility.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_accessibility.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_stop.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_stop.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_clock.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_clock.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_arrow_back.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_arrow_back.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_play.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_play.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_settings.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_settings.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_power.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_power.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_battery.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_battery.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_health_warn.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_health_warn.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/xml_accessibility_config.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/xml/accessibility_config.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_add.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_add.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_macros.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_macros.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_edit.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_edit.xml"
+    },
+    {
+        "merged": "com.example.autodroid.app-debug-38:/drawable_ic_macro.xml.flat",
+        "source": "com.example.autodroid.app-main-40:/drawable/ic_macro.xml"
+    }
+]

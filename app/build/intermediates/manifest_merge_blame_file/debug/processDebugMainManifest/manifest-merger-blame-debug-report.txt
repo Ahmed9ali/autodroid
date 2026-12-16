@@ -1,0 +1,218 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.example.autodroid"
+4    android:versionCode="1"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+8        android:minSdkVersion="26"
+9        android:targetSdkVersion="36" />
+10
+11    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+11-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:4:5-77
+11-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:4:22-74
+12    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+12-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:5:5-94
+12-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:5:22-91
+13    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+13-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:6:5-77
+13-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:6:22-74
+14    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+14-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:7:5-81
+14-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:7:22-78
+15
+16    <queries>
+16-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:9:5-14:15
+17        <intent>
+17-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:10:9-13:18
+18            <action android:name="android.intent.action.MAIN" />
+18-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:11:13-65
+18-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:11:21-62
+19
+20            <category android:name="android.intent.category.LAUNCHER" />
+20-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:12:13-73
+20-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:12:23-70
+21        </intent>
+22    </queries>
+23
+24    <permission
+24-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:22:5-24:47
+25        android:name="com.example.autodroid.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+25-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:23:9-81
+26        android:protectionLevel="signature" />
+26-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:24:9-44
+27
+28    <uses-permission android:name="com.example.autodroid.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+28-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:26:5-97
+28-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:26:22-94
+29
+30    <application
+30-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:16:5-57:19
+31        android:name="com.example.autodroid.App"
+31-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:17:9-28
+32        android:allowBackup="true"
+32-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:18:9-35
+33        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+33-->[androidx.core:core:1.16.0] /home/ahmed/.gradle/caches/8.11.1/transforms/abf0a97c2ad41d226e9994871f44c61d/transformed/core-1.16.0/AndroidManifest.xml:28:18-86
+34        android:debuggable="true"
+35        android:extractNativeLibs="false"
+36        android:icon="@android:drawable/sym_def_app_icon"
+36-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:19:9-58
+37        android:label="@string/app_name"
+37-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:20:9-41
+38        android:theme="@style/Theme.AutoDroid" >
+38-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:21:9-47
+39        <activity
+39-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:23:9-31:20
+40            android:name="com.example.autodroid.MainActivity"
+40-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:24:13-41
+41            android:exported="true"
+41-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:25:13-36
+42            android:windowSoftInputMode="adjustResize" >
+42-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:26:13-55
+43            <intent-filter>
+43-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:27:13-30:29
+44                <action android:name="android.intent.action.MAIN" />
+44-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:11:13-65
+44-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:11:21-62
+45
+46                <category android:name="android.intent.category.LAUNCHER" />
+46-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:12:13-73
+46-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:12:23-70
+47            </intent-filter>
+48        </activity>
+49
+50        <service
+50-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:33:9-44:19
+51            android:name="com.example.autodroid.AutomationService"
+51-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:34:13-46
+52            android:exported="true"
+52-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:35:13-36
+53            android:label="@string/app_name"
+53-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:36:13-45
+54            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" >
+54-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:37:13-79
+55            <intent-filter>
+55-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:38:13-40:29
+56                <action android:name="android.accessibilityservice.AccessibilityService" />
+56-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:39:17-92
+56-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:39:25-89
+57            </intent-filter>
+58
+59            <meta-data
+59-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:41:13-43:64
+60                android:name="android.accessibilityservice"
+60-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:42:17-60
+61                android:resource="@xml/accessibility_config" />
+61-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:43:17-61
+62        </service>
+63        <service
+63-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:46:9-49:63
+64            android:name="com.example.autodroid.RecorderService"
+64-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:47:13-44
+65            android:exported="false"
+65-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:48:13-37
+66            android:foregroundServiceType="mediaProjection" />
+66-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:49:13-60
+67
+68        <receiver
+68-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:51:9-76
+69            android:name="com.example.autodroid.AlarmReceiver"
+69-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:51:19-48
+70            android:exported="false" />
+70-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:51:49-73
+71        <receiver
+71-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:52:9-56:20
+72            android:name="com.example.autodroid.BootReceiver"
+72-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:52:19-47
+73            android:exported="true" >
+73-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:52:48-71
+74            <intent-filter>
+74-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:53:13-55:29
+75                <action android:name="android.intent.action.BOOT_COMPLETED" />
+75-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:54:17-79
+75-->/home/ahmed/Downloads/AutoDroid/app/src/main/AndroidManifest.xml:54:25-76
+76            </intent-filter>
+77        </receiver>
+78
+79        <provider
+79-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:24:9-32:20
+80            android:name="androidx.startup.InitializationProvider"
+80-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:25:13-67
+81            android:authorities="com.example.autodroid.androidx-startup"
+81-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:26:13-68
+82            android:exported="false" >
+82-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:27:13-37
+83            <meta-data
+83-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:29:13-31:52
+84                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+84-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:30:17-75
+85                android:value="androidx.startup" />
+85-->[androidx.emoji2:emoji2:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/d9957a22eeec3f3cf4085a8111547422/transformed/emoji2-1.4.0/AndroidManifest.xml:31:17-49
+86            <meta-data
+86-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/ahmed/.gradle/caches/8.11.1/transforms/9a568db1410f287d674f8ab0e91af964/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:29:13-31:52
+87                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+87-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/ahmed/.gradle/caches/8.11.1/transforms/9a568db1410f287d674f8ab0e91af964/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:30:17-78
+88                android:value="androidx.startup" />
+88-->[androidx.lifecycle:lifecycle-process:2.9.4] /home/ahmed/.gradle/caches/8.11.1/transforms/9a568db1410f287d674f8ab0e91af964/transformed/lifecycle-process-2.9.4/AndroidManifest.xml:31:17-49
+89            <meta-data
+89-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:29:13-31:52
+90                android:name="androidx.profileinstaller.ProfileInstallerInitializer"
+90-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:30:17-85
+91                android:value="androidx.startup" />
+91-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:31:17-49
+92        </provider>
+93
+94        <uses-library
+94-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:23:9-25:40
+95            android:name="androidx.window.extensions"
+95-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:24:13-54
+96            android:required="false" />
+96-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:25:13-37
+97        <uses-library
+97-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:26:9-28:40
+98            android:name="androidx.window.sidecar"
+98-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:27:13-51
+99            android:required="false" />
+99-->[androidx.window:window:1.5.0] /home/ahmed/.gradle/caches/8.11.1/transforms/ef57af8341ce74ef0d60b374ab2b30fb/transformed/window-1.5.0/AndroidManifest.xml:28:13-37
+100
+101        <receiver
+101-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:34:9-52:20
+102            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+102-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:35:13-76
+103            android:directBootAware="false"
+103-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:36:13-44
+104            android:enabled="true"
+104-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:37:13-35
+105            android:exported="true"
+105-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:38:13-36
+106            android:permission="android.permission.DUMP" >
+106-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:39:13-57
+107            <intent-filter>
+107-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:40:13-42:29
+108                <action android:name="androidx.profileinstaller.action.INSTALL_PROFILE" />
+108-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:17-91
+108-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:41:25-88
+109            </intent-filter>
+110            <intent-filter>
+110-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:43:13-45:29
+111                <action android:name="androidx.profileinstaller.action.SKIP_FILE" />
+111-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:17-85
+111-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:44:25-82
+112            </intent-filter>
+113            <intent-filter>
+113-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:46:13-48:29
+114                <action android:name="androidx.profileinstaller.action.SAVE_PROFILE" />
+114-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:17-88
+114-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:47:25-85
+115            </intent-filter>
+116            <intent-filter>
+116-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:49:13-51:29
+117                <action android:name="androidx.profileinstaller.action.BENCHMARK_OPERATION" />
+117-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:17-95
+117-->[androidx.profileinstaller:profileinstaller:1.4.0] /home/ahmed/.gradle/caches/8.11.1/transforms/31b858655c6a0bc02f2779b820f57484/transformed/profileinstaller-1.4.0/AndroidManifest.xml:50:25-92
+118            </intent-filter>
+119        </receiver>
+120    </application>
+121
+122</manifest>

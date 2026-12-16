@@ -32,8 +32,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -54,7 +56,7 @@ data class ActionDlg(val index: Int, val initial: Action?, val replace: Boolean)
 
 // ============================================================ EDITOR SCREEN
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditorScreen(id: String, onBack: () -> Unit, onRecord: (String) -> Unit) {
     val ctx = LocalContext.current
@@ -86,6 +88,7 @@ fun EditorScreen(id: String, onBack: () -> Unit, onRecord: (String) -> Unit) {
 
     val clips = m.actions.map { it.clip }.filter { it.isNotEmpty() && File(it).exists() }.distinct()
     val running = Runner.runningId == m.id
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
     Scaffold(
         containerColor = Pal.Navy,
@@ -95,14 +98,34 @@ fun EditorScreen(id: String, onBack: () -> Unit, onRecord: (String) -> Unit) {
             }
         }
     ) { pad ->
-        Column(Modifier.padding(pad)) {
-            Header(m.name, onBack = onBack, onTitleClick = { rename = true }) {
-                TextButton(onClick = { recDlg = true }) { Text("●", color = Color(0xFFFF5252), fontSize = 20.sp) }
-                TextButton(onClick = { if (running) Runner.stop() else Runner.run(ctx, m) }) {
-                    Text(if (running) "■" else "▶", color = Color.White, fontSize = 20.sp)
+        Column(Modifier.padding(pad).nestedScroll(scrollBehavior.nestedScrollConnection)) {
+            Header(
+                m.name,
+                subtitle = "${m.triggers.size} triggers · ${m.actions.size} actions · ${m.constraints.size} constraints",
+                onBack = onBack,
+                onTitleClick = { rename = true },
+                scrollBehavior = scrollBehavior
+            ) {
+                IconButton(onClick = { recDlg = true }) {
+                    Icon(
+                        painterResource(R.drawable.ic_record), "Record",
+                        tint = Color(0xFFFF5252), modifier = Modifier.size(22.dp)
+                    )
+                }
+                IconButton(onClick = { if (running) Runner.stop() else Runner.run(ctx, m) }) {
+                    Icon(
+                        painterResource(if (running) R.drawable.ic_stop else R.drawable.ic_play),
+                        if (running) "Stop" else "Run",
+                        tint = Color.White, modifier = Modifier.size(22.dp)
+                    )
                 }
                 Box {
-                    TextButton(onClick = { options = true }) { Text("⋮", color = Color.White, fontSize = 20.sp) }
+                    IconButton(onClick = { options = true }) {
+                        Icon(
+                            painterResource(R.drawable.ic_more_vertical), "More",
+                            tint = Color.White, modifier = Modifier.size(22.dp)
+                        )
+                    }
                     DropdownMenu(expanded = options, onDismissRequest = { options = false }) {
                         DropdownMenuItem(text = { Text("Run settings") }, onClick = { options = false; runDlg = true })
                         DropdownMenuItem(text = { Text("Copy as JSON") }, onClick = {

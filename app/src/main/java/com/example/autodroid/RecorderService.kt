@@ -79,7 +79,7 @@ class RecorderService : Service() {
 
     private fun startRecording(code: Int, data: Intent) {
         val mpm = getSystemService(MediaProjectionManager::class.java)
-        val proj = mpm.getMediaProjection(code, data)
+        val proj = mpm.getMediaProjection(code, data) ?: return
         proj.registerCallback(object : MediaProjection.Callback() {}, Handler(Looper.getMainLooper()))
         projection = proj
 
