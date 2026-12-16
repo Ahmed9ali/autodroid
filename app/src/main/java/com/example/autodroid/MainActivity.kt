@@ -1,183 +1,233 @@
 package com.example.autodroid
 
-import android.accessibilityservice.AccessibilityService
+import android.Manifest
+import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import org.json.JSONArray
 import org.json.JSONObject
-import java.util.Collections
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.UUID
+
+object Pal {
+    val Navy = Color(0xFF111F3A)
+    val Bar = Color(0xFF1B2F52)
+    val Panel = Color(0xFF233E66)
+    val Trig = Color(0xFFB3302E)
+    val TrigDark = Color(0xFF7A2A2C)
+    val Act = Color(0xFF2B63A8)
+    val ActDark = Color(0xFF1E3E6B)
+    val Con = Color(0xFF2E7D4F)
+    val Amber = Color(0xFFB7791F)
+    val Ok = Color(0xFF2E7D32)
+    val Sub = Color(0xFFB8C7E0)
+}
+
+private val Scheme = darkColorScheme(
+    primary = Color(0xFF4C9AFF), onPrimary = Color.White,
+    background = Pal.Navy, onBackground = Color.White,
+    surface = Pal.Bar, onSurface = Color.White,
+    surfaceVariant = Pal.Panel, onSurfaceVariant = Pal.Sub,
+    secondaryContainer = Pal.Act, onSecondaryContainer = Color.White,
+    errorContainer = Pal.Trig, onErrorContainer = Color.White
+)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { AppRoot() }
+            MaterialTheme(colorScheme = Scheme) {
+                Surface(Modifier.fillMaxSize(), color = Pal.Navy) { AppRoot() }
             }
         }
     }
 }
 
-private fun toast(c: Context, m: String) = Toast.makeText(c, m, Toast.LENGTH_SHORT).show()
+fun toast(c: Context, m: String) = Toast.makeText(c, m, Toast.LENGTH_SHORT).show()
+
+private fun fmtDate(ms: Long): String =
+    SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(ms))
+
+// ============================================================ ROOT
 
 @Composable
 fun AppRoot() {
+    val ctx = LocalContext.current
+    var tab by remember { mutableStateOf(0) }
     var editingId by remember { mutableStateOf<String?>(null) }
+    var pendingRecordId by remember { mutableStateOf<String?>(null) }
+
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    val projLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val id = pendingRecordId
+        pendingRecordId = null
+        val data = r.data
+        if (id != null && r.resultCode == Activity.RESULT_OK && data != null) {
+            Recorder.prepare(id, Prefs.exact(ctx))
+            ContextCompat.startForegroundService(
+                ctx,
+                Intent(ctx, RecorderService::class.java).putExtra("code", r.resultCode).putExtra("data", data)
+            )
+        } else toast(ctx, "Screen recording permission was not granted")
+    }
+
+    val startRecord: (String) -> Unit = { id ->
+        if (AutomationService.instance == null) {
+            toast(ctx, "Enable the AutoDroid accessibility service first")
+        } else {
+            Runner.stop()
+            if (Prefs.video(ctx)) {
+                pendingRecordId = id
+                val mpm = ctx.getSystemService(MediaProjectionManager::class.java)
+                projLauncher.launch(mpm.createScreenCaptureIntent())
+            } else {
+                Recorder.prepare(id, Prefs.exact(ctx))
+                Recorder.activate("")
+            }
+        }
+    }
+
     BackHandler(enabled = editingId != null) { editingId = null }
     val id = editingId
-    if (id == null) HomeScreen(onOpen = { editingId = it })
-    else EditorScreen(id, onBack = { editingId = null })
+    if (id != null) EditorScreen(id, onBack = { editingId = null }, onRecord = startRecord)
+    else MainTabs(tab, { tab = it }, { editingId = it }, startRecord)
 }
 
-// ------------------------------------------------------------------ HOME
+private fun newMacro(ctx: Context): Macro {
+    val m = Macro(name = "Macro ${Repo.macros.size + 1}")
+    Repo.upsert(ctx, m, touch = false)
+    return m
+}
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpen: (String) -> Unit) {
+fun MainTabs(tab: Int, onTab: (Int) -> Unit, onOpen: (String) -> Unit, onRecord: (String) -> Unit) {
     val ctx = LocalContext.current
-    var showTemplates by remember { mutableStateOf(false) }
-
     Scaffold(
-        topBar = { TopAppBar(title = { Text("AutoDroid") }) },
+        containerColor = Pal.Navy,
+        bottomBar = {
+            NavigationBar(containerColor = Pal.Bar) {
+                listOf("⌂" to "Home", "☰" to "Macros", "❏" to "Templates", "⚙" to "Settings")
+                    .forEachIndexed { i, (icon, label) ->
+                        NavigationBarItem(
+                            selected = tab == i, onClick = { onTab(i) },
+                            icon = { Text(icon, fontSize = 20.sp) }, label = { Text(label) }
+                        )
+                    }
+            }
+        },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = {
-                val s = Script(name = "New script")
-                Repo.upsert(ctx, s)
-                onOpen(s.id)
-            }) { Text("+ New script") }
+            if (tab == 1) FloatingActionButton(
+                onClick = { onOpen(newMacro(ctx).id) },
+                containerColor = Color.White, contentColor = Pal.Navy
+            ) { Text("+", fontSize = 28.sp) }
         }
     ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            item { ServiceCard() }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { showTemplates = true }) { Text("Templates") }
-                    OutlinedButton(onClick = { importFromClipboard(ctx) }) { Text("Import JSON") }
-                }
+        Box(Modifier.padding(pad)) {
+            when (tab) {
+                0 -> HomeTab(onOpen, onRecord, onGoMacros = { onTab(1) }, onGoTemplates = { onTab(2) })
+                1 -> MacrosTab(onOpen)
+                2 -> TemplatesTab()
+                else -> SettingsTab()
             }
-            if (Repo.scripts.isEmpty()) {
-                item { Text("No scripts yet. Tap “New script”, then Record or add steps manually.") }
-            }
-            items(Repo.scripts, key = { it.id }) { s -> ScriptCard(s, onOpen) }
-            item { Spacer(Modifier.height(80.dp)) }
         }
-    }
-
-    if (showTemplates) {
-        AlertDialog(
-            onDismissRequest = { showTemplates = false },
-            title = { Text("Prerecorded templates") },
-            text = {
-                Column {
-                    Templates.all.forEach { t ->
-                        TextButton(onClick = {
-                            Repo.upsert(ctx, t.copy(id = UUID.randomUUID().toString()))
-                            showTemplates = false
-                            toast(ctx, "Added “${t.name}”")
-                        }) { Text(t.name) }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { showTemplates = false }) { Text("Close") } }
-        )
     }
 }
 
+// ============================================================ SHARED BITS
+
 @Composable
-fun ServiceCard() {
-    val ctx = LocalContext.current
-    val on = AutomationService.connected.value
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (on) MaterialTheme.colorScheme.secondaryContainer
-            else MaterialTheme.colorScheme.errorContainer
-        )
+fun Header(
+    title: String,
+    count: Int? = null,
+    onBack: (() -> Unit)? = null,
+    onTitleClick: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}
+) {
+    Row(
+        Modifier.fillMaxWidth().background(Pal.Bar).padding(horizontal = 8.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                if (on) "Automation service is ON" else "Automation service is OFF",
-                fontWeight = FontWeight.Bold
-            )
-            if (!on) {
-                Text("Turn on AutoDroid in Accessibility settings so it can tap, swipe, type and record.")
-                Button(onClick = {
-                    ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                }) { Text("Open accessibility settings") }
+        if (onBack != null) TextButton(onClick = onBack) { Text("←", fontSize = 22.sp, color = Color.White) }
+        else Spacer(Modifier.width(8.dp))
+        Text(
+            title, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = (if (onTitleClick != null) Modifier.clickable(onClick = onTitleClick) else Modifier)
+                .weight(1f, fill = false)
+        )
+        if (count != null) {
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.clip(CircleShape).background(Pal.Panel).padding(horizontal = 10.dp, vertical = 2.dp)) {
+                Text("$count", fontSize = 13.sp)
             }
         }
+        Spacer(Modifier.weight(1f))
+        actions()
     }
 }
 
 @Composable
-fun ScriptCard(s: Script, onOpen: (String) -> Unit) {
-    val ctx = LocalContext.current
-    var menu by remember { mutableStateOf(false) }
-    val running = Runner.runningId == s.id
-
-    Card(onClick = { onOpen(s.id) }, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(s.name, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    "${s.steps.size} steps · repeat ${if (s.repeat == 0) "∞" else s.repeat.toString()}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-            Button(onClick = { if (running) Runner.stop() else Runner.run(ctx, s) }) {
-                Text(if (running) "Stop" else "Run")
-            }
-            Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Default.MoreVert, "More") }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(text = { Text("Duplicate") }, onClick = {
-                        menu = false
-                        Repo.upsert(ctx, s.copy(id = UUID.randomUUID().toString(), name = s.name + " copy"))
-                    })
-                    DropdownMenuItem(text = { Text("Copy as JSON") }, onClick = {
-                        menu = false
-                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        cm.setPrimaryClip(ClipData.newPlainText("script", s.toJson().toString(2)))
-                        toast(ctx, "Script JSON copied")
-                    })
-                    DropdownMenuItem(text = { Text("Delete") }, onClick = {
-                        menu = false
-                        Repo.delete(ctx, s.id)
-                    })
-                }
-            }
+fun Tile(label: String, icon: String, color: Color, modifier: Modifier, onClick: () -> Unit) {
+    Card(
+        onClick = onClick, modifier = modifier.height(104.dp),
+        colors = CardDefaults.cardColors(containerColor = color)
+    ) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+            Text(icon, fontSize = 26.sp)
+            Text(label, fontWeight = FontWeight.Medium)
         }
     }
+}
+
+fun exportAll(ctx: Context) {
+    val arr = JSONArray()
+    Repo.macros.forEach { arr.put(it.toJson()) }
+    val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    cm.setPrimaryClip(ClipData.newPlainText("macros", arr.toString(2)))
+    toast(ctx, "${Repo.macros.size} macros copied as JSON")
 }
 
 fun importFromClipboard(ctx: Context) {
@@ -186,272 +236,220 @@ fun importFromClipboard(ctx: Context) {
     try {
         val list = if (t.startsWith("[")) {
             val a = JSONArray(t)
-            (0 until a.length()).map { scriptFromJson(a.getJSONObject(it)) }
-        } else listOf(scriptFromJson(JSONObject(t)))
-        list.forEach { Repo.upsert(ctx, it.copy(id = UUID.randomUUID().toString())) }
-        toast(ctx, "Imported ${list.size} script(s)")
-    } catch (e: Exception) {
-        toast(ctx, "Clipboard doesn't contain valid script JSON")
-    }
-}
-
-// ------------------------------------------------------------------ EDITOR
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun EditorScreen(id: String, onBack: () -> Unit) {
-    val ctx = LocalContext.current
-    val s = Repo.scripts.firstOrNull { it.id == id }
-    if (s == null) {
-        LaunchedEffect(Unit) { onBack() }
-        return
-    }
-    var stepDialog by remember { mutableStateOf<Pair<Int, Step?>?>(null) }   // index (-1 = new)
-    var showInsert by remember { mutableStateOf(false) }
-
-    fun update(n: Script) = Repo.upsert(ctx, n)
-    fun move(i: Int, j: Int) {
-        if (j !in s.steps.indices) return
-        val l = s.steps.toMutableList(); Collections.swap(l, i, j); update(s.copy(steps = l))
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Edit script") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") } }
+            (0 until a.length()).map { macroFromJson(a.getJSONObject(it)) }
+        } else listOf(macroFromJson(JSONObject(t)))
+        list.forEach { m ->
+            Repo.upsert(
+                ctx,
+                m.copy(id = UUID.randomUUID().toString(), actions = m.actions.map { it.copy(clip = "", clipMs = -1) })
             )
         }
-    ) { pad ->
-        LazyColumn(
-            Modifier.padding(pad).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        toast(ctx, "Imported ${list.size} macro(s)")
+    } catch (e: Exception) {
+        toast(ctx, "Clipboard doesn't contain valid macro JSON")
+    }
+}
+
+// ============================================================ HOME
+
+@Composable
+fun HomeTab(onOpen: (String) -> Unit, onRecord: (String) -> Unit, onGoMacros: () -> Unit, onGoTemplates: () -> Unit) {
+    val ctx = LocalContext.current
+    val on = AutomationService.connected.value
+    fun openA11y() = ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+
+    Column(Modifier.fillMaxSize()) {
+        Header("AUTODROID") {
+            Box(
+                Modifier.clip(RoundedCornerShape(50)).background(if (on) Pal.Ok else Color(0xFF555B66))
+                    .clickable { openA11y() }.padding(horizontal = 12.dp, vertical = 6.dp)
+            ) { Text(if (on) "● Enabled" else "● Disabled", fontSize = 13.sp) }
+        }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item {
-                OutlinedTextField(
-                    value = s.name, onValueChange = { update(s.copy(name = it)) },
-                    label = { Text("Script name") }, singleLine = true, modifier = Modifier.fillMaxWidth()
-                )
-            }
-            item {
-                var rep by remember(s.id) { mutableStateOf(s.repeat.toString()) }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedTextField(
-                        value = rep,
-                        onValueChange = { v ->
-                            rep = v.filter { it.isDigit() }.take(5)
-                            update(s.copy(repeat = rep.toIntOrNull() ?: 1))
-                        },
-                        label = { Text("Repeat (0 = forever)") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        modifier = Modifier.weight(1f)
-                    )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Start from Home", style = MaterialTheme.typography.labelSmall)
-                        Switch(checked = s.startFromHome, onCheckedChange = { update(s.copy(startFromHome = it)) })
+            if (!on) {
+                Card(
+                    onClick = { openA11y() }, modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Pal.Trig)
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        Text("⏻  AutoDroid is currently disabled", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                        Text("Tap to turn on the accessibility service so macros can tap, swipe, type and record.", fontSize = 13.sp)
                     }
                 }
             }
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val running = Runner.runningId == s.id
-                    Button(onClick = { if (running) Runner.stop() else Runner.run(ctx, s) }) {
-                        Text(if (running) "Stop" else "Run")
-                    }
-                    Button(onClick = {
-                        val svc = AutomationService.instance
-                        if (svc == null) {
-                            toast(ctx, "Enable the accessibility service first")
-                        } else {
-                            Runner.stop()
-                            Recorder.start(s.id)
-                            svc.showOverlay(true)
-                            svc.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)
-                            toast(ctx, "Recording… use the floating bar to stop")
-                        }
-                    }) { Text("● Record") }
-                    OutlinedButton(onClick = { stepDialog = -1 to null }) { Text("+ Step") }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile("Add Macro", "+", Color(0xFF2B63A8), Modifier.weight(1f)) { onOpen(newMacro(ctx).id) }
+                Tile("Record Macro", "●", Color(0xFFC0502B), Modifier.weight(1f)) {
+                    val m = newMacro(ctx)
+                    onRecord(m.id)
                 }
+                Tile("Templates", "❏", Color(0xFF1F8A70), Modifier.weight(1f)) { onGoTemplates() }
             }
-            item {
-                OutlinedButton(onClick = { showInsert = true }) { Text("Insert steps from another script") }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Tile("My Macros", "☰", Color(0xFF6A4FB3), Modifier.weight(1f)) { onGoMacros() }
+                Tile("Import", "⇩", Color(0xFFD9822B), Modifier.weight(1f)) { importFromClipboard(ctx) }
+                Tile("Export all", "⇧", Color(0xFF2E7D6B), Modifier.weight(1f)) { exportAll(ctx) }
             }
-            if (s.steps.isEmpty()) item { Text("No steps yet.") }
-            itemsIndexed(s.steps, key = { _, st -> st.id }) { i, st ->
-                Card(Modifier.fillMaxWidth()) {
-                    Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 4.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("${i + 1}.", Modifier.width(28.dp), style = MaterialTheme.typography.labelMedium)
-                        Text(
-                            st.describe(),
-                            Modifier.weight(1f).clickable { stepDialog = i to st }.padding(vertical = 8.dp)
-                        )
-                        IconButton(onClick = { move(i, i - 1) }, modifier = Modifier.size(36.dp)) { Text("▲") }
-                        IconButton(onClick = { move(i, i + 1) }, modifier = Modifier.size(36.dp)) { Text("▼") }
-                        IconButton(onClick = { update(s.copy(steps = s.steps.filterIndexed { k, _ -> k != i })) }, modifier = Modifier.size(36.dp)) { Text("✕") }
-                    }
-                }
-            }
-            item { Spacer(Modifier.height(40.dp)) }
+            Text(
+                "Tip: Record Macro captures a screen video while logging your touches. " +
+                    "Each recorded action keeps a thumbnail from the video so you can see what it did.",
+                fontSize = 13.sp, color = Pal.Sub
+            )
         }
     }
+}
 
-    stepDialog?.let { (idx, initial) ->
-        StepDialog(
-            initial = initial,
-            onDismiss = { stepDialog = null },
-            onSave = { st ->
-                val l = s.steps.toMutableList()
-                if (idx < 0) l.add(st) else l[idx] = st
-                update(s.copy(steps = l))
-                stepDialog = null
+// ============================================================ MACROS
+
+@Composable
+fun MacrosTab(onOpen: (String) -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        Header("Macros", count = Repo.macros.size)
+        LazyColumn(
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (Repo.macros.isEmpty()) {
+                item { Text("No macros yet. Tap + to create one, or use Record Macro on the Home tab.", color = Pal.Sub) }
             }
-        )
-    }
-
-    if (showInsert) {
-        AlertDialog(
-            onDismissRequest = { showInsert = false },
-            title = { Text("Insert steps from…") },
-            text = {
-                LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                    items(Repo.scripts.filter { it.id != s.id }, key = { it.id }) { other ->
-                        TextButton(onClick = {
-                            update(s.copy(steps = s.steps + other.steps.map { it.copy(id = UUID.randomUUID().toString()) }))
-                            showInsert = false
-                        }) { Text("${other.name} (${other.steps.size} steps)") }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { showInsert = false }) { Text("Close") } }
-        )
+            items(Repo.macros, key = { it.id }) { m -> MacroCard(m, onOpen) }
+        }
     }
 }
 
-private fun defaultDuration(t: StepType): Long = when (t) {
-    StepType.LONG_PRESS -> 800
-    StepType.SWIPE -> 400
-    StepType.WAIT -> 1000
-    StepType.WAIT_FOR_TEXT -> 10000
-    else -> 300
-}
-
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NumField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    OutlinedTextField(
-        value = value, onValueChange = { onChange(it.filter(Char::isDigit).take(7)) },
-        label = { Text(label) }, singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-        modifier = modifier
-    )
-}
+fun MacroCard(m: Macro, onOpen: (String) -> Unit) {
+    val ctx = LocalContext.current
+    var menu by remember { mutableStateOf(false) }
+    val running = Runner.runningId == m.id
+    val dates = (if (m.lastRun > 0) "Ran ${fmtDate(m.lastRun)} · " else "") + "Edited ${fmtDate(m.edited)}"
 
-@Composable
-fun StepDialog(initial: Step?, onDismiss: () -> Unit, onSave: (Step) -> Unit) {
-    var type by remember { mutableStateOf(initial?.type ?: StepType.TAP) }
-    var x by remember { mutableStateOf((initial?.x ?: 0).toString()) }
-    var y by remember { mutableStateOf((initial?.y ?: 0).toString()) }
-    var x2 by remember { mutableStateOf((initial?.x2 ?: 0).toString()) }
-    var y2 by remember { mutableStateOf((initial?.y2 ?: 0).toString()) }
-    var dur by remember { mutableStateOf((initial?.durationMs ?: 300L).toString()) }
-    var text by remember { mutableStateOf(initial?.text ?: "") }
-    var typeMenu by remember { mutableStateOf(false) }
-    var picker by remember { mutableStateOf(false) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Add step" else "Edit step") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box {
-                    OutlinedButton(onClick = { typeMenu = true }) { Text(type.label) }
-                    DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
-                        StepType.values().forEach { t ->
-                            DropdownMenuItem(text = { Text(t.label) }, onClick = {
-                                type = t; dur = defaultDuration(t).toString(); typeMenu = false
-                            })
-                        }
-                    }
+    Box {
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Pal.Panel)
+                .combinedClickable(onClick = { onOpen(m.id) }, onLongClick = { menu = true })
+        ) {
+            Row(
+                Modifier.padding(start = 14.dp, top = 10.dp, end = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(m.name, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                    Text(dates, fontSize = 12.sp, color = Pal.Sub)
                 }
-                if (type == StepType.TAP || type == StepType.LONG_PRESS || type == StepType.SWIPE) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumField("X", x, { x = it }, Modifier.weight(1f))
-                        NumField("Y", y, { y = it }, Modifier.weight(1f))
-                    }
-                    Text("Pixels from top-left. Tip: Developer options → Pointer location shows coordinates.", style = MaterialTheme.typography.bodySmall)
-                }
-                if (type == StepType.SWIPE) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumField("End X", x2, { x2 = it }, Modifier.weight(1f))
-                        NumField("End Y", y2, { y2 = it }, Modifier.weight(1f))
-                    }
-                }
-                if (type in listOf(StepType.LONG_PRESS, StepType.SWIPE, StepType.WAIT, StepType.WAIT_FOR_TEXT)) {
-                    NumField(if (type == StepType.WAIT_FOR_TEXT) "Timeout (ms)" else "Duration (ms)", dur, { dur = it }, Modifier.fillMaxWidth())
-                }
-                if (type in listOf(StepType.CLICK_TEXT, StepType.WAIT_FOR_TEXT, StepType.TYPE_TEXT, StepType.TOAST)) {
-                    OutlinedTextField(text, { text = it }, label = { Text("Text") }, modifier = Modifier.fillMaxWidth())
-                }
-                if (type == StepType.CLICK_ID) {
-                    OutlinedTextField(text, { text = it }, label = { Text("View id (com.app:id/name)") }, modifier = Modifier.fillMaxWidth())
-                }
-                if (type == StepType.OPEN_APP) {
-                    OutlinedTextField(text, { text = it }, label = { Text("Package name") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedButton(onClick = { picker = true }) { Text("Pick installed app") }
-                }
-                if (type == StepType.CLICK_TEXT || type == StepType.CLICK_ID) {
-                    Text("Fallback tap if the element isn't found (optional):", style = MaterialTheme.typography.bodySmall)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        NumField("X", x, { x = it }, Modifier.weight(1f))
-                        NumField("Y", y, { y = it }, Modifier.weight(1f))
-                    }
-                }
+                Switch(checked = m.enabled, onCheckedChange = { Repo.upsert(ctx, m.copy(enabled = it), touch = false) })
             }
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onSave(
-                    Step(
-                        id = initial?.id ?: UUID.randomUUID().toString(),
-                        type = type,
-                        x = x.toIntOrNull() ?: 0, y = y.toIntOrNull() ?: 0,
-                        x2 = x2.toIntOrNull() ?: 0, y2 = y2.toIntOrNull() ?: 0,
-                        durationMs = dur.toLongOrNull() ?: 300L,
-                        text = text.trim()
+            Box(Modifier.fillMaxWidth().background(Pal.TrigDark).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text("⏻  ${m.triggerSummary()}", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Box(Modifier.fillMaxWidth().background(Pal.ActDark).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                Text("▶  ${m.actionSummary()}", fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(text = { Text(if (running) "Stop" else "Run now") }, onClick = {
+                menu = false
+                if (running) Runner.stop() else Runner.run(ctx, m)
+            })
+            DropdownMenuItem(text = { Text("Duplicate") }, onClick = {
+                menu = false
+                Repo.upsert(
+                    ctx,
+                    m.copy(
+                        id = UUID.randomUUID().toString(), name = m.name + " copy", enabled = false,
+                        actions = m.actions.map { it.copy(id = UUID.randomUUID().toString()) }
                     )
                 )
-            }) { Text("Save") }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
-    )
+            })
+            DropdownMenuItem(text = { Text("Copy as JSON") }, onClick = {
+                menu = false
+                val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("macro", m.toJson().toString(2)))
+                toast(ctx, "Macro JSON copied")
+            })
+            DropdownMenuItem(text = { Text("Delete") }, onClick = {
+                menu = false
+                Repo.delete(ctx, m.id)
+            })
+        }
+    }
+}
 
-    if (picker) AppPickerDialog(onDismiss = { picker = false }, onPick = { text = it; picker = false })
+// ============================================================ TEMPLATES & SETTINGS
+
+@Composable
+fun TemplatesTab() {
+    val ctx = LocalContext.current
+    val list = remember { Templates.all }
+    Column(Modifier.fillMaxSize()) {
+        Header("Templates", count = list.size)
+        LazyColumn(contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(list, key = { it.id }) { t ->
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Pal.Panel).padding(14.dp)) {
+                    Text(t.name, fontSize = 17.sp, fontWeight = FontWeight.Medium)
+                    Text(t.actionSummary(), fontSize = 13.sp, color = Pal.Sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(8.dp))
+                    Button(onClick = {
+                        Repo.upsert(
+                            ctx,
+                            t.copy(
+                                id = UUID.randomUUID().toString(),
+                                actions = t.actions.map { it.copy(id = UUID.randomUUID().toString()) },
+                                triggers = t.triggers.map { it.copy(id = UUID.randomUUID().toString()) }
+                            )
+                        )
+                        toast(ctx, "Added “${t.name}” to Macros")
+                    }) { Text("Add to my macros") }
+                }
+            }
+        }
+    }
 }
 
 @Composable
-fun AppPickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+fun SettingsTab() {
     val ctx = LocalContext.current
-    val apps = remember {
-        val pm = ctx.packageManager
-        pm.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0)
-            .map { it.loadLabel(pm).toString() to it.activityInfo.packageName }
-            .distinctBy { it.second }
-            .sortedBy { it.first.lowercase() }
-    }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Pick app") },
-        text = {
-            LazyColumn(Modifier.heightIn(max = 400.dp)) {
-                items(apps) { (label, pkg) ->
-                    Column(Modifier.fillMaxWidth().clickable { onPick(pkg) }.padding(vertical = 8.dp)) {
-                        Text(label)
-                        Text(pkg, style = MaterialTheme.typography.bodySmall)
-                    }
+    var video by remember { mutableStateOf(Prefs.video(ctx)) }
+    var exact by remember { mutableStateOf(Prefs.exact(ctx)) }
+    Column(Modifier.fillMaxSize()) {
+        Header("Settings")
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text("Recording", fontWeight = FontWeight.Bold, color = Pal.Sub)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Record screen video")
+                    Text("Saves an MP4 while you record and attaches a thumbnail to every action.", fontSize = 12.sp, color = Pal.Sub)
                 }
+                Switch(checked = video, onCheckedChange = { video = it; Prefs.setVideo(ctx, it) })
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
-    )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Capture exact touches")
+                    Text(
+                        "On: records x,y taps, long clicks and swipe gestures (like MacroDroid's coordinate steps). " +
+                            "Off: records smart steps – click by text/id, input text, scroll.",
+                        fontSize = 12.sp, color = Pal.Sub
+                    )
+                }
+                Switch(checked = exact, onCheckedChange = { exact = it; Prefs.setExact(ctx, it) })
+            }
+            HorizontalDivider(color = Pal.Panel)
+            Text("Service", fontWeight = FontWeight.Bold, color = Pal.Sub)
+            Button(onClick = {
+                ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }) { Text("Open accessibility settings") }
+            Text(
+                "If macros stop working after a while, exclude AutoDroid from battery optimisation " +
+                    "(App info → Battery → Unrestricted).",
+                fontSize = 12.sp, color = Pal.Sub
+            )
+        }
+    }
 }
